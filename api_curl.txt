@@ -1,0 +1,167 @@
+# API Endpoints with cURL commands (up to Phase 3)
+# Base URL: http://localhost:8000/api/
+# All requests: Include Accept: application/json header for proper JSON responses
+# Public routes: register, login (no auth required)
+# Protected routes: require Authorization header with Bearer token from login
+# Note: Replace YOUR_TOKEN with actual token from login response
+
+# Register new user
+curl -X POST http://localhost:8000/api/register \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"name":"John Doe","email":"john@example.com","password":"password","role":"employee"}'
+# Expected response: {"user":{"id":1,"name":"John Doe","email":"john@example.com","role":"employee","created_at":"...","updated_at":"..."},"message":"User registered successfully"}
+
+# Login Examples
+# Admin user
+curl -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"email":"admin@example.com","password":"admin123"}'
+# Expected response: {"user":{...},"token":"YOUR_TOKEN_HERE" }
+
+# Manager user
+curl -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"email":"manager@example.com","password":"manager123"}'
+# Expected response: {"user":{...},"token":"YOUR_TOKEN_HERE" }
+
+# Regular employee (create via register API)
+curl -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"email":"user@example.com","password":"password"}'
+# Expected response: {"user":{...},"token":"YOUR_TOKEN_HERE" }
+
+# Example: Use token for authorized requests
+# Replace YOUR_TOKEN with the token from login
+# curl -H "Accept: application/json" -H "Authorization: Bearer YOUR_TOKEN" http://localhost:8000/api/user
+
+# Start a time session (requires auth token in header)
+curl -X POST http://localhost:8000/api/session/start \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+# Expected response: {"session":{...},"message":"Session started successfully"}
+
+# End a time session (requires auth token in header)
+curl -X POST http://localhost:8000/api/session/end \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+# Expected response: {"session":{...},"message":"Session ended successfully"}
+
+# Start a break/lunch (requires auth token in header and active session)
+curl -X POST http://localhost:8000/api/break/start \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"type": "lunch"}'
+
+# End a break/lunch (requires auth token in header)
+curl -X POST http://localhost:8000/api/break/end \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"user_id": 5, "break_id": 202, "end_time": "2025-11-04T13:00:00Z"}'
+
+# Get user's break history (requires auth token in header)
+curl -X GET http://localhost:8000/api/breaks/5 \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Create new ticket (requires auth token in header)
+curl -X POST http://localhost:8000/api/tickets/create \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"project_id": 1, "title": "New Feature", "description": "Implement new feature", "assigned_to": 5, "priority": "high", "status": "open", "created_by": 1, "due_date": "2025-12-01"}'
+
+# Assign ticket to user (requires auth token in header)
+curl -X POST http://localhost:8000/api/tickets/assign \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"ticket_id": 90, "assigned_to": 5}'
+
+# List all tickets (requires auth token in header)
+curl -X GET "http://localhost:8000/api/tickets?project_id=1&status=open" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Start working on a ticket (requires auth token in header)
+curl -X POST http://localhost:8000/api/ticket/start \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"user_id": 5, "ticket_id": 90, "start_time": "2025-11-04T09:15:00Z"}'
+
+# Stop working on a ticket (requires auth token in header)
+curl -X POST http://localhost:8000/api/ticket/stop \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"user_id": 5, "ticket_id": 90, "end_time": "2025-11-04T11:45:00Z", "notes": "Completed API integration"}'
+
+# View time logs for a ticket (requires auth token in header)
+curl -X GET http://localhost:8000/api/ticket/logs/90 \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Report per user/ticket/project (requires auth token in header)
+curl -X GET "http://localhost:8000/api/reports/productivity?user_id=5&project_id=1" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+
+# Web Dashboard Access
+# Start Laravel server: php artisan serve --host=0.0.0.0 --port=8000
+# Login at: http://localhost:8000/login
+# Admin: admin@example.com / admin123
+# Manager: manager@example.com / manager123
+# Dashboard: http://localhost:8000/dashboard
+
+# Desktop Client API Usage Workflow
+# 1. Login to get token
+# 2. Start session
+# 3. Select ticket and start working
+# 4. Start break/lunch when needed
+# 5. End break to resume work
+# 6. End session when done
+# 7. View reports
+
+# Example Desktop Workflow:
+# POST /api/login -> get token
+# POST /api/session/start -> start work session
+# GET /api/tickets -> load available tickets
+# POST /api/ticket/start -> start working on selected ticket
+# POST /api/break/start -> start break/lunch
+# POST /api/break/end -> end break/lunch
+# POST /api/session/end -> end work session
+# GET /api/reports/productivity -> view productivity reports
+
+# Export Endpoints (Admin/Manager only)
+# Export productivity report as CSV
+curl -H "Accept: application/json" -H "Authorization: Bearer YOUR_TOKEN" \
+  "http://localhost:8000/api/reports/productivity/export/csv?start_date=2025-11-01&end_date=2025-11-30" \
+  --output productivity_report.csv
+
+# Export ticket time logs as CSV for billing
+curl -H "Accept: application/json" -H "Authorization: Bearer YOUR_TOKEN" \
+  "http://localhost:8000/api/reports/ticket-time/export/csv?start_date=2025-11-01&end_date=2025-11-30&user_id=1" \
+  --output ticket_time_report.csv
+
+# Analytics Endpoints (Admin/Manager only)
+# Get productivity trends (daily/weekly/monthly)
+curl -H "Accept: application/json" -H "Authorization: Bearer YOUR_TOKEN" \
+  "http://localhost:8000/api/analytics/productivity-trends?period=daily&start_date=2025-11-01&end_date=2025-11-30"
+
+# Get user utilization analytics
+curl -H "Accept: application/json" -H "Authorization: Bearer YOUR_TOKEN" \
+  "http://localhost:8000/api/analytics/user-utilization?start_date=2025-11-01&end_date=2025-11-30"
+
+# Get ticket completion analytics
+curl -H "Accept: application/json" -H "Authorization: Bearer YOUR_TOKEN" \
+  "http://localhost:8000/api/analytics/ticket-completion?start_date=2025-11-01&end_date=2025-11-30&project_id=1"
+
+# Get break pattern analytics
+curl -H "Accept: application/json" -H "Authorization: Bearer YOUR_TOKEN" \
+  "http://localhost:8000/api/analytics/break-patterns?start_date=2025-11-01&end_date=2025-11-30&user_id=1"
