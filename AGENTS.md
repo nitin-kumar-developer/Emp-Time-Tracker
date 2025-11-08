@@ -363,5 +363,26 @@ Would you like me to create the updated database ER diagram and API documentatio
 
 
 3. Database
-Need to use mysql DB to generate the application. Create tables and DB as needed. 
-Database credentials user: root password: codefire host: localhost
+Need to use mysql DB to generate the application. Create tables and DB as needed.
+Database credentials user: root password:  host: localhost
+
+## Desktop Application Requirements
+
+### TTMS Desktop Client (app.exe)
+- **Platform**: Windows 10 or higher (64-bit)
+- **Installation**: No installation required - standalone executable
+- **Dependencies**: None - all libraries bundled in exe
+- **Languages/Frameworks**: Built with Python, packaged with PyInstaller
+- **Features**:
+  - User authentication with TTMS API
+  - Session start/stop with automatic time tracking
+  - Break and lunch tracking with pause/resume
+  - Ticket selection from assigned tasks only
+  - Enforced sequential task workflow (stop current before starting new)
+  - Task completion with optional notes/comments
+  - Offline operation with local SQLite storage
+  - Automatic data synchronization when online
+  - Shareable - can be copied to any Windows 10+ system
+- **File Size**: ~20-30 MB (includes all dependencies)
+- **Network**: Internet connection for sync, offline mode available
+- **Security**: Token-based authentication, no sensitive data stored locally

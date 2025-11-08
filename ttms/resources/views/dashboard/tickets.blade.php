@@ -33,6 +33,15 @@
                 </select>
             </div>
             <div class="col-md-3">
+                <label for="type" class="form-label">Type</label>
+                <select name="type" id="type" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="develop" {{ request('type') === 'develop' ? 'selected' : '' }}>Develop</option>
+                    <option value="bug" {{ request('type') === 'bug' ? 'selected' : '' }}>Bug</option>
+                    <option value="enhancement" {{ request('type') === 'enhancement' ? 'selected' : '' }}>Enhancement</option>
+                </select>
+            </div>
+            <div class="col-md-3">
                 <label for="priority" class="form-label">Priority</label>
                 <select name="priority" id="priority" class="form-select">
                     <option value="">All Priority</option>
@@ -75,6 +84,7 @@
                         <tr>
                             <th>ID</th>
                             <th>Title</th>
+                            <th>Type</th>
                             <th>Status</th>
                             <th>Priority</th>
                             <th>Assigned To</th>
@@ -90,6 +100,7 @@
                                     <strong>{{ $ticket->title }}</strong>
                                     <br><small class="text-muted">{{ Str::limit($ticket->description, 50) }}</small>
                                 </td>
+                                <td>{{ ucfirst($ticket->type) }}</td>
                                 <td>
                                     <span class="badge bg-{{ $ticket->status === 'done' ? 'success' : ($ticket->status === 'in_progress' ? 'primary' : 'secondary') }}">
                                         {{ ucfirst(str_replace('_', ' ', $ticket->status)) }}
@@ -144,19 +155,38 @@
                         <label for="title" class="form-label">Title</label>
                         <input type="text" class="form-control" id="title" name="title" required>
                     </div>
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Description</label>
-                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <label for="priority" class="form-label">Priority</label>
-                            <select class="form-select" id="priority" name="priority" required>
-                                <option value="low">Low</option>
-                                <option value="medium" selected>Medium</option>
-                                <option value="high">High</option>
-                            </select>
-                        </div>
+                     <div class="mb-3">
+                         <label for="description" class="form-label">Description</label>
+                         <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                     </div>
+                     <div class="row">
+                         <div class="col-md-6">
+                             <label for="project_id" class="form-label">Project</label>
+                             <select class="form-select" id="project_id" name="project_id">
+                                 <option value="">No Project</option>
+                                 @foreach($projects as $project)
+                                     <option value="{{ $project->id }}">{{ $project->name }}</option>
+                                 @endforeach
+                             </select>
+                         </div>
+                         <div class="col-md-6">
+                             <label for="type" class="form-label">Type</label>
+                             <select class="form-select" id="type" name="type" required>
+                                 <option value="develop" selected>Develop</option>
+                                 <option value="bug">Bug</option>
+                                 <option value="enhancement">Enhancement</option>
+                             </select>
+                         </div>
+                     </div>
+                     <div class="row">
+                         <div class="col-md-6">
+                             <label for="priority" class="form-label">Priority</label>
+                             <select class="form-select" id="priority" name="priority" required>
+                                 <option value="low">Low</option>
+                                 <option value="medium" selected>Medium</option>
+                                 <option value="high">High</option>
+                             </select>
+                         </div>
                         <div class="col-md-6">
                             <label for="assigned_to" class="form-label">Assign To</label>
                             <select class="form-select" id="assigned_to" name="assigned_to">

@@ -10,6 +10,7 @@ class Ticket extends Model
         'project_id',
         'title',
         'description',
+        'type',
         'assigned_to',
         'priority',
         'status',

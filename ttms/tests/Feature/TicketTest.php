@@ -50,6 +50,7 @@ class TicketTest extends TestCase
             'project_id' => $project->id,
             'title' => 'Test Ticket',
             'description' => 'Test Description',
+            'type' => 'develop',
             'assigned_to' => $this->user->id,
             'priority' => 'high',
             'due_date' => now()->addDays(7)->toDateString(),
@@ -77,6 +78,7 @@ class TicketTest extends TestCase
             'Authorization' => 'Bearer ' . $this->token,
         ])->postJson('/api/tickets/create', [
             'title' => 'Test Ticket',
+            'type' => 'develop',
             'priority' => 'medium',
         ]);
 
@@ -97,6 +99,7 @@ class TicketTest extends TestCase
     {
         $ticket = Ticket::create([
             'title' => 'Test Ticket',
+            'type' => 'develop',
             'priority' => 'medium',
             'created_by' => $this->admin->id,
         ]);

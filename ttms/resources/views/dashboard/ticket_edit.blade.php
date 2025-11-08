@@ -34,16 +34,48 @@
                         @enderror
                     </div>
 
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Description</label>
-                        <textarea class="form-control @error('description') is-invalid @enderror"
-                                  id="description" name="description" rows="4">{{ old('description', $ticket->description) }}</textarea>
-                        @error('description')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
+                     <div class="mb-3">
+                         <label for="description" class="form-label">Description</label>
+                         <textarea class="form-control @error('description') is-invalid @enderror"
+                                   id="description" name="description" rows="4">{{ old('description', $ticket->description) }}</textarea>
+                         @error('description')
+                             <div class="invalid-feedback">{{ $message }}</div>
+                         @enderror
+                     </div>
 
-                    <div class="row">
+                     <div class="row">
+                         <div class="col-md-6">
+                             <div class="mb-3">
+                                 <label for="project_id" class="form-label">Project</label>
+                                 <select class="form-select @error('project_id') is-invalid @enderror" id="project_id" name="project_id">
+                                     <option value="">No Project</option>
+                                     @foreach($projects as $project)
+                                         <option value="{{ $project->id }}" {{ old('project_id', $ticket->project_id) == $project->id ? 'selected' : '' }}>
+                                             {{ $project->name }}
+                                         </option>
+                                     @endforeach
+                                 </select>
+                                 @error('project_id')
+                                     <div class="invalid-feedback">{{ $message }}</div>
+                                 @enderror
+                             </div>
+                         </div>
+                         <div class="col-md-6">
+                             <div class="mb-3">
+                                 <label for="type" class="form-label">Type</label>
+                                 <select class="form-select @error('type') is-invalid @enderror" id="type" name="type" required>
+                                     <option value="develop" {{ old('type', $ticket->type) == 'develop' ? 'selected' : '' }}>Develop</option>
+                                     <option value="bug" {{ old('type', $ticket->type) == 'bug' ? 'selected' : '' }}>Bug</option>
+                                     <option value="enhancement" {{ old('type', $ticket->type) == 'enhancement' ? 'selected' : '' }}>Enhancement</option>
+                                 </select>
+                                 @error('type')
+                                     <div class="invalid-feedback">{{ $message }}</div>
+                                 @enderror
+                             </div>
+                         </div>
+                     </div>
+
+                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="priority" class="form-label">Priority</label>

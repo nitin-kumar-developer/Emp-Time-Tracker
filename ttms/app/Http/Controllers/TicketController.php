@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Ticket;
 use App\Models\TicketLog;
 use App\Models\TimeSession;
+use App\Models\User;
+use App\Notifications\TicketAssigned;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Carbon\Carbon;
 
 class TicketController extends Controller
@@ -16,6 +19,7 @@ class TicketController extends Controller
             'project_id' => 'nullable|exists:projects,id',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'type' => 'required|in:bug,enhancement,develop',
             'assigned_to' => 'nullable|exists:users,id',
             'priority' => 'required|in:low,medium,high',
             'due_date' => 'nullable|date',
@@ -32,11 +36,20 @@ class TicketController extends Controller
             'project_id' => $request->project_id,
             'title' => $request->title,
             'description' => $request->description,
+            'type' => $request->type,
             'assigned_to' => $request->assigned_to,
             'priority' => $request->priority,
             'created_by' => $user->id,
             'due_date' => $request->due_date,
         ]);
+
+        // Send notification to assigned user
+        if ($ticket->assigned_to) {
+            $assignedUser = User::find($ticket->assigned_to);
+            if ($assignedUser) {
+                $assignedUser->notify(new TicketAssigned($ticket));
+            }
+        }
 
         return response()->json($ticket, 201);
     }
@@ -70,6 +83,10 @@ class TicketController extends Controller
 
         if ($request->has('status')) {
             $query->where('status', $request->status);
+        }
+
+        if ($request->has('type')) {
+            $query->where('type', $request->type);
         }
 
         $tickets = $query->get();

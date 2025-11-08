@@ -1,0 +1,212 @@
+# TTMS Desktop Client - Detailed Process and Functionality
+
+## Overview
+The TTMS (Time Tracking Management System) Desktop Client is a standalone Windows executable (app.exe) that provides a user-friendly interface for employees to track their work time, breaks, and ticket-based tasks. It integrates with the TTMS web API for data synchronization and supports offline operation.
+
+## System Requirements
+- Windows 10/11 (64-bit)
+- No additional software installation required (Python runtime included)
+- Internet connection for API synchronization (offline mode available)
+
+## Installation
+1. Copy app.exe to any Windows computer
+2. Double-click to run (no installation needed)
+3. The app creates a local SQLite database (ttms_offline.db) for offline storage
+
+## Main Features
+
+### 1. User Authentication
+- Login screen with email and password fields
+- Authenticates against TTMS API using Sanctum tokens
+- Stores token for session management
+- Logout functionality
+
+### 2. Work Session Management
+- Start/Stop work sessions
+- Automatic session tracking with timestamps
+- Prevents multiple concurrent sessions
+- Session data includes start time, end time, active minutes, break minutes, lunch minutes
+
+### 3. Break and Lunch Tracking
+- Start Break button: Pauses work tracking for short breaks
+- Start Lunch button: Pauses work tracking for lunch periods
+- Resume Work button: Ends break/lunch and resumes work tracking
+- Prevents multiple concurrent breaks
+- Tracks break duration automatically
+
+### 4. Ticket-Based Time Tracking
+- Dropdown to select active ticket/task from API
+- Tickets are organized by projects
+- Ticket types: Bug, Enhancement, Develop
+- Automatically associates work time with selected ticket
+- Prevents working on multiple tickets simultaneously
+- Logs start/end times and duration for each ticket session
+
+### 5. Offline Operation
+- Local SQLite database stores all actions when offline
+- Pending actions queue for later synchronization
+- Automatic sync when internet connection restored
+- No data loss during network outages
+
+### 6. Data Synchronization
+- Real-time sync with TTMS API when online
+- Syncs sessions, breaks, ticket logs to server
+- Handles sync failures gracefully
+- Background sync process
+
+## Detailed Workflow Process
+
+### Startup Process
+1. App launches and checks for existing offline database
+2. Initializes SQLite database if not exists
+3. Checks for pending unsynced data
+4. Displays login screen
+
+### Login Process
+1. User enters email and password
+2. App sends POST request to /api/login
+3. Receives authentication token on success
+4. Stores token for API calls
+5. Switches to main interface
+
+### Session Management
+1. User clicks "Start Session"
+2. App validates no active session exists
+3. Sends POST to /api/session/start
+4. Creates local session record
+5. Updates UI to show active session
+
+### Break/Lunch Process
+1. User clicks "Start Break" or "Start Lunch"
+2. App validates no active break exists
+3. Sends POST to /api/break/start with type
+4. Creates local break record
+5. Updates UI (buttons disabled/enabled accordingly)
+
+6. When user clicks "Resume Work"
+7. Sends POST to /api/break/end
+8. Calculates break duration
+9. Updates session break/lunch minutes
+10. Resumes work tracking
+
+### Ticket Tracking Process
+1. User selects ticket from dropdown
+2. Dropdown populated from GET /api/tickets
+3. When ticket selected, app ready for work logging
+
+4. When working on ticket:
+   - Sends POST to /api/ticket/start
+   - Creates ticket log entry
+   - Tracks time until stopped
+
+5. When stopping work:
+   - Sends POST to /api/ticket/stop
+   - Calculates duration
+   - Updates session active minutes
+
+### End Session Process
+1. User clicks "End Session"
+2. App validates active session exists
+3. Sends POST to /api/session/end
+4. Calculates total session time
+5. Auto-deduction for lunch if >4 hours and no manual lunch logged
+6. Syncs all data to server
+
+### Offline Mode
+- All actions stored locally in SQLite
+- API calls queued as pending actions
+- Background thread attempts sync every 5 minutes
+- UI shows connection status
+
+## Data Recording Intervals
+
+### Real-time Recording
+- Session start/end: Immediate
+- Break start/end: Immediate
+- Ticket start/stop: Immediate
+- All timestamps recorded in UTC
+
+### Automatic Calculations
+- Break duration: Calculated on break end (minutes)
+- Session duration: Calculated on session end (minutes)
+- Active time: Session duration minus breaks and lunch
+- Lunch auto-deduction: 60 minutes if session >240 minutes and no lunch logged
+
+### Sync Intervals
+- Real-time when online
+- Retry every 5 minutes when offline
+- Manual sync on app restart
+
+## Database Schema (Offline SQLite)
+
+### pending_actions table
+- id: Primary key
+- action_type: Type of action (session_start, break_start, etc.)
+- data: JSON data for the action
+- timestamp: When action was recorded
+
+### Local data mirrors API data structures
+
+## API Integration Details
+
+### Authentication
+- POST /api/login - Get token
+- POST /api/logout - Invalidate token
+- Bearer token in Authorization header
+
+### Session Endpoints
+- POST /api/session/start
+- POST /api/session/end
+
+### Break Endpoints
+- POST /api/break/start {type: 'break'|'lunch'}
+- POST /api/break/end {break_id}
+
+### Ticket Endpoints
+- GET /api/tickets - List available tickets (with project and type info)
+- POST /api/tickets/create {project_id, title, description, type, priority, assigned_to, due_date}
+- POST /api/ticket/start {ticket_id}
+- POST /api/ticket/stop {ticket_id, notes}
+
+## Error Handling
+- Network errors: Store locally, retry later
+- API errors: Show user-friendly messages
+- Validation errors: Display specific error messages
+- Offline detection: Automatic fallback to local storage
+
+## Security Features
+- Token-based authentication
+- No sensitive data stored locally (except token)
+- HTTPS required for API communication
+- Token expiration handling
+
+## User Interface Elements
+- Login frame: Email/password fields, Login button
+- Main frame: Session button, Ticket dropdown, Break buttons
+- Status label: Shows current state (logged in/out, session active, etc.)
+- All buttons update state based on current session/break status
+
+## Background Processes
+- Sync thread: Runs every 5 minutes to sync pending data
+- UI updates: Real-time button state management
+- API calls: Asynchronous to prevent UI freezing
+
+## Logging and Debugging
+- Console output for debugging
+- Local SQLite for data inspection
+- Error messages displayed to user
+
+## Limitations
+- Single user per installation
+- Windows only (64-bit)
+- Requires internet for initial setup
+- Tkinter GUI (basic interface)
+
+## Future Enhancements
+- System tray icon
+- Auto-start on boot
+- Idle time detection
+- Screenshot capture
+- Multi-user support
+
+This desktop client provides a complete time tracking solution that works seamlessly with the TTMS web platform, ensuring accurate work time recording even in offline scenarios.

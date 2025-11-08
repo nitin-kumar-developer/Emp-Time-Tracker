@@ -18,7 +18,23 @@ class TTMSDekstop:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("TTMS Desktop Client")
-        self.root.geometry("400x300")
+        self.root.geometry("500x400")
+        self.root.configure(bg='#f0f0f0')
+        self.root.resizable(False, False)
+
+        # Set window icon (if available)
+        try:
+            self.root.iconbitmap('icon.ico')
+        except:
+            pass  # No icon file, skip
+
+        # Style configuration
+        style = ttk.Style()
+        style.configure('Accent.TButton', font=('Arial', 10, 'bold'), background='#007bff', foreground='white')
+        style.map('Accent.TButton', background=[('active', '#0056b3')])
+
+        # Handle window close
+        self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
         # API settings
         self.api_base = "http://localhost:8000/api"
@@ -53,52 +69,72 @@ class TTMSDekstop:
     def create_ui(self):
         """Create the main UI"""
         # Login frame
-        self.login_frame = ttk.Frame(self.root)
-        self.login_frame.pack(pady=20)
+        self.login_frame = ttk.Frame(self.root, padding=20)
+        self.login_frame.pack(pady=20, padx=20, fill='both', expand=True)
 
-        ttk.Label(self.login_frame, text="Email:").grid(row=0, column=0, padx=5, pady=5)
-        self.email_entry = ttk.Entry(self.login_frame, width=30)
-        self.email_entry.grid(row=0, column=1, padx=5, pady=5)
+        # Title
+        title_label = ttk.Label(self.login_frame, text="TTMS Desktop Client", font=('Arial', 16, 'bold'))
+        title_label.grid(row=0, column=0, columnspan=2, pady=(0, 20))
 
-        ttk.Label(self.login_frame, text="Password:").grid(row=1, column=0, padx=5, pady=5)
-        self.password_entry = ttk.Entry(self.login_frame, width=30, show="*")
-        self.password_entry.grid(row=1, column=1, padx=5, pady=5)
+        ttk.Label(self.login_frame, text="Email:", font=('Arial', 10)).grid(row=1, column=0, padx=5, pady=5, sticky='e')
+        self.email_entry = ttk.Entry(self.login_frame, width=35, font=('Arial', 10))
+        self.email_entry.grid(row=1, column=1, padx=5, pady=5)
 
-        self.login_btn = ttk.Button(self.login_frame, text="Login", command=self.login)
-        self.login_btn.grid(row=2, column=0, columnspan=2, pady=10)
+        ttk.Label(self.login_frame, text="Password:", font=('Arial', 10)).grid(row=2, column=0, padx=5, pady=5, sticky='e')
+        self.password_entry = ttk.Entry(self.login_frame, width=35, show="*", font=('Arial', 10))
+        self.password_entry.grid(row=2, column=1, padx=5, pady=5)
+
+        self.login_btn = ttk.Button(self.login_frame, text="Login", command=self.login, style='Accent.TButton')
+        self.login_btn.grid(row=3, column=0, columnspan=2, pady=20)
 
         # Main frame (hidden initially)
-        self.main_frame = ttk.Frame(self.root)
+        self.main_frame = ttk.Frame(self.root, padding=20)
+
+        # Title
+        main_title = ttk.Label(self.main_frame, text="Time Tracking Dashboard", font=('Arial', 14, 'bold'))
+        main_title.pack(pady=(0, 20))
 
         # Session controls
-        ttk.Label(self.main_frame, text="Work Session").pack(pady=5)
-        self.session_btn = ttk.Button(self.main_frame, text="Start Session", command=self.toggle_session)
+        session_frame = ttk.LabelFrame(self.main_frame, text="Work Session", padding=10)
+        session_frame.pack(fill='x', pady=5)
+        self.session_btn = ttk.Button(session_frame, text="Start Session", command=self.toggle_session, style='Accent.TButton')
         self.session_btn.pack(pady=5)
 
         # Ticket selector
-        ttk.Label(self.main_frame, text="Select Ticket").pack(pady=5)
+        ticket_frame = ttk.LabelFrame(self.main_frame, text="Task Management", padding=10)
+        ticket_frame.pack(fill='x', pady=5)
+
+        ttk.Label(ticket_frame, text="Select Assigned Ticket:", font=('Arial', 10)).pack(anchor='w')
         self.ticket_var = tk.StringVar()
-        self.ticket_combo = ttk.Combobox(self.main_frame, textvariable=self.ticket_var, state="readonly")
-        self.ticket_combo.pack(pady=5)
+        self.ticket_combo = ttk.Combobox(ticket_frame, textvariable=self.ticket_var, state="readonly", font=('Arial', 10))
+        self.ticket_combo.pack(fill='x', pady=5)
         self.ticket_combo.bind("<<ComboboxSelected>>", self.select_ticket)
 
-        # Break controls
-        ttk.Label(self.main_frame, text="Breaks").pack(pady=5)
-        break_frame = ttk.Frame(self.main_frame)
-        break_frame.pack(pady=5)
+        # Stop ticket button
+        self.stop_ticket_btn = ttk.Button(ticket_frame, text="Stop Current Task", command=self.stop_ticket, style='Accent.TButton')
+        self.stop_ticket_btn.pack(pady=5)
 
-        self.break_btn = ttk.Button(break_frame, text="Start Break", command=lambda: self.start_break('break'))
+        # Break controls
+        break_frame = ttk.LabelFrame(self.main_frame, text="Break Management", padding=10)
+        break_frame.pack(fill='x', pady=5)
+
+        button_frame = ttk.Frame(break_frame)
+        button_frame.pack()
+
+        self.break_btn = ttk.Button(button_frame, text="☕ Start Break", command=lambda: self.start_break('break'), width=15)
         self.break_btn.pack(side=tk.LEFT, padx=5)
 
-        self.lunch_btn = ttk.Button(break_frame, text="Start Lunch", command=lambda: self.start_break('lunch'))
+        self.lunch_btn = ttk.Button(button_frame, text="🍽️ Start Lunch", command=lambda: self.start_break('lunch'), width=15)
         self.lunch_btn.pack(side=tk.LEFT, padx=5)
 
-        self.resume_btn = ttk.Button(break_frame, text="Resume Work", command=self.end_break)
+        self.resume_btn = ttk.Button(button_frame, text="▶️ Resume Work", command=self.end_break, width=15, style='Accent.TButton')
         self.resume_btn.pack(side=tk.LEFT, padx=5)
 
         # Status
-        self.status_label = ttk.Label(self.main_frame, text="Status: Not logged in")
-        self.status_label.pack(pady=10)
+        status_frame = ttk.LabelFrame(self.main_frame, text="Status", padding=10)
+        status_frame.pack(fill='x', pady=10)
+        self.status_label = ttk.Label(status_frame, text="Status: Not logged in", font=('Arial', 10, 'italic'))
+        self.status_label.pack()
 
     def login(self):
         """Handle user login"""
@@ -142,7 +178,7 @@ class TTMSDekstop:
 
             if response.status_code == 200:
                 tickets = response.json()
-                self.ticket_combo['values'] = [f"{t['id']}: {t['title']}" for t in tickets]
+                self.ticket_combo['values'] = [f"{t['id']}: {t['title']} ({t['type']})" for t in tickets]
             else:
                 self.ticket_combo['values'] = []
 
@@ -155,8 +191,49 @@ class TTMSDekstop:
         selected = self.ticket_var.get()
         if selected:
             ticket_id = selected.split(':')[0]
+            # Check if already working on a ticket
+            if self.current_ticket and self.current_ticket != ticket_id:
+                messagebox.showwarning("Warning", "Please stop the current ticket work before starting a new one.")
+                self.ticket_var.set("")  # Reset selection
+                return
             self.current_ticket = ticket_id
             self.start_ticket_work()
+
+    def stop_ticket(self):
+        """Stop working on current ticket with notes"""
+        if not self.current_ticket:
+            messagebox.showwarning("Warning", "No active ticket to stop")
+            return
+
+        notes = simpledialog.askstring("Task Notes", "Enter notes for this task (optional):")
+        if notes is None:  # Cancelled
+            return
+
+        try:
+            response = requests.post(
+                f"{self.api_base}/ticket/stop",
+                json={"ticket_id": self.current_ticket, "notes": notes or ""},
+                headers={
+                    "Authorization": f"Bearer {self.token}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                }
+            )
+
+            if response.status_code == 200:
+                self.current_ticket = None
+                self.ticket_var.set("")
+                self.status_label.config(text="Status: Ticket work stopped")
+                messagebox.showinfo("Success", "Ticket work stopped successfully")
+            else:
+                messagebox.showerror("Error", "Failed to stop ticket work")
+
+        except requests.RequestException:
+            # Store offline
+            self.store_offline_action('stop_ticket', {"ticket_id": self.current_ticket, "notes": notes or ""})
+            self.current_ticket = None
+            self.ticket_var.set("")
+            self.status_label.config(text="Status: Ticket work stopped (offline)")
 
     def toggle_session(self):
         """Start or end work session"""
@@ -354,6 +431,17 @@ class TTMSDekstop:
     def run(self):
         """Start the application"""
         self.root.mainloop()
+
+    def on_closing(self):
+        """Handle application close - end active session and break"""
+        try:
+            if self.current_break:
+                self.end_break()
+            if self.current_session:
+                self.end_session()
+        except:
+            pass  # Ignore errors on close
+        self.root.destroy()
 
 if __name__ == "__main__":
     app = TTMSDekstop()

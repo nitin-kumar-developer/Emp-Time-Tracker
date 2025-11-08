@@ -21,6 +21,9 @@ require __DIR__.'/auth.php';
         Route::get('/ticket/{id}/edit', [DashboardController::class, 'editTicket'])->name('ticket.edit');
         Route::put('/ticket/{id}', [DashboardController::class, 'updateTicket'])->name('ticket.update');
         Route::get('/projects', [DashboardController::class, 'projects'])->name('projects');
+        Route::post('/projects/create', [DashboardController::class, 'createProject'])->name('projects.create');
+        Route::get('/projects/{id}/edit', [DashboardController::class, 'editProject'])->name('projects.edit');
+        Route::put('/projects/{id}', [DashboardController::class, 'updateProject'])->name('projects.update');
         Route::get('/reports', [DashboardController::class, 'reports'])->name('reports');
 
         // Profile routes

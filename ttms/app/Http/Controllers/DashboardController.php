@@ -8,9 +8,11 @@ use App\Models\Ticket;
 use App\Models\TicketLog;
 use App\Models\User;
 use App\Models\Project;
+use App\Notifications\TicketAssigned;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Str;
 use Carbon\Carbon;
 
 class DashboardController extends Controller
@@ -103,6 +105,10 @@ class DashboardController extends Controller
             $query->where('assigned_to', $request->assigned_to);
         }
 
+        if ($request->type) {
+            $query->where('type', $request->type);
+        }
+
         $tickets = $query->orderBy('created_at', 'desc')->paginate(20);
 
         $users = User::all();
@@ -113,7 +119,17 @@ class DashboardController extends Controller
 
     public function projects()
     {
-        $projects = Project::with('manager', 'tickets')->get();
+        $user = auth()->user();
+        $query = Project::with('manager', 'tickets');
+
+        // Filter projects based on role
+        if ($user->role === 'manager') {
+            $query->where('manager_id', $user->id);
+        }
+        // Admin sees all projects
+
+        $projects = $query->get();
+        $users = User::all();
 
         // Calculate project metrics
         foreach ($projects as $project) {
@@ -130,7 +146,7 @@ class DashboardController extends Controller
             $project->total_logged_hours = round($totalMinutes / 60, 2);
         }
 
-        return view('dashboard.projects', compact('projects'));
+        return view('dashboard.projects', compact('projects', 'users'));
     }
 
     public function reports(Request $request)
@@ -214,12 +230,69 @@ class DashboardController extends Controller
         ));
     }
 
+    public function createProject(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after:start_date',
+            'manager_id' => 'required|exists:users,id',
+        ]);
+
+        $user = auth()->user();
+
+        // Only admin can create projects
+        if ($user->role !== 'admin') {
+            abort(403, 'Unauthorized');
+        }
+
+        Project::create($request->all());
+
+        return redirect()->route('projects')->with('success', 'Project created successfully!');
+    }
+
+    public function editProject($id)
+    {
+        $user = auth()->user();
+        if ($user->role !== 'admin') {
+            abort(403, 'Unauthorized');
+        }
+
+        $project = Project::findOrFail($id);
+        $users = User::where('role', 'manager')->get(); // Only managers can be project managers
+
+        return view('dashboard.project_edit', compact('project', 'users'));
+    }
+
+    public function updateProject(Request $request, $id)
+    {
+        $user = auth()->user();
+        if ($user->role !== 'admin') {
+            abort(403, 'Unauthorized');
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after:start_date',
+            'manager_id' => 'required|exists:users,id',
+        ]);
+
+        $project = Project::findOrFail($id);
+        $project->update($request->all());
+
+        return redirect()->route('projects')->with('success', 'Project updated successfully!');
+    }
+
     public function createTicket(Request $request)
     {
         $request->validate([
             'project_id' => 'nullable|exists:projects,id',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'type' => 'required|in:bug,enhancement,develop',
             'assigned_to' => 'nullable|exists:users,id',
             'priority' => 'required|in:low,medium,high',
             'due_date' => 'nullable|date',
@@ -232,15 +305,24 @@ class DashboardController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        Ticket::create([
+        $ticket = Ticket::create([
             'project_id' => $request->project_id,
             'title' => $request->title,
             'description' => $request->description,
+            'type' => $request->type,
             'assigned_to' => $request->assigned_to,
             'priority' => $request->priority,
             'created_by' => $user->id,
             'due_date' => $request->due_date,
         ]);
+
+        // Send notification to assigned user
+        if ($ticket->assigned_to) {
+            $assignedUser = User::find($ticket->assigned_to);
+            if ($assignedUser) {
+                $assignedUser->notify(new TicketAssigned($ticket));
+            }
+        }
 
         return redirect()->route('tickets')->with('success', 'Ticket created successfully!');
     }
@@ -275,6 +357,7 @@ class DashboardController extends Controller
             'project_id' => 'nullable|exists:projects,id',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'type' => 'required|in:bug,enhancement,develop',
             'assigned_to' => 'nullable|exists:users,id',
             'priority' => 'required|in:low,medium,high',
             'status' => 'required|in:open,in_progress,done',
@@ -285,6 +368,7 @@ class DashboardController extends Controller
             'project_id' => $request->project_id,
             'title' => $request->title,
             'description' => $request->description,
+            'type' => $request->type,
             'assigned_to' => $request->assigned_to,
             'priority' => $request->priority,
             'status' => $request->status,

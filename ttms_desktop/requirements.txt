@@ -1,4 +1,3 @@
 requests
-tkinter
-sqlite3
 schedule
+pyinstaller
